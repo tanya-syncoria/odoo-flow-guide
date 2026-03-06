@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Odoo 17 vs 19 Journal Entries Comparison</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Fira+Code:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#0b0d12; --surface:#12151d; --surface2:#181c27; --border:#232838;
+  --text:#e2e8f0; --muted:#64748b;
+  --v17:#4f8ef7; --v17dim:rgba(79,142,247,0.12); --v17border:rgba(79,142,247,0.35);
+  --v19:#00d4aa; --v19dim:rgba(0,212,170,0.12); --v19border:rgba(0,212,170,0.35);
+  --green:#3ecf8e; --red:#f76e6e; --yellow:#f7c948;
+  --dr:#3ecf8e; --cr:#f76e6e;
+  --same:#94a3b8; --samedim:rgba(148,163,184,0.08);
+  --nav-bg:rgba(11,13,18,0.96);
+}
+:root.light {
+  --bg:#f0f3fa; --surface:#fff; --surface2:#e9edf7; --border:#cdd5e0;
+  --text:#1a2035; --muted:#6b7280;
+  --v17:#2563eb; --v17dim:rgba(37,99,235,0.08); --v17border:rgba(37,99,235,0.3);
+  --v19:#059669; --v19dim:rgba(5,150,105,0.08); --v19border:rgba(5,150,105,0.3);
+  --green:#16a34a; --red:#dc2626; --yellow:#b45309;
+  --dr:#16a34a; --cr:#dc2626;
+  --same:#6b7280; --samedim:rgba(107,114,128,0.06);
+  --nav-bg:rgba(240,243,250,0.97);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+*,*::before,*::after{transition:background-color .25s ease,border-color .25s ease,color .15s ease}
+body{background:var(--bg);color:var(--text);font-family:'Plus Jakarta Sans',sans-serif;min-height:100vh;overflow-x:hidden}
+
+/* NAV */
+nav{position:sticky;top:0;z-index:100;background:var(--nav-bg);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);padding:10px 28px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.logo{font-weight:800;font-size:13px;color:var(--text);margin-right:16px;letter-spacing:2px;text-transform:uppercase;font-family:'Fira Code',monospace}
+.vs-badge{background:linear-gradient(90deg,var(--v17dim),var(--v19dim));border:1px solid var(--border);border-radius:4px;padding:3px 10px;font-family:'Fira Code',monospace;font-size:10px;font-weight:700;letter-spacing:1px;margin-right:12px;color:var(--text)}
+nav button{background:transparent;border:1px solid var(--border);color:var(--muted);padding:5px 12px;border-radius:6px;font-family:'Fira Code',monospace;font-size:11px;cursor:pointer;transition:all .2s}
+nav button:hover,nav button.active{background:var(--surface2);color:var(--text);border-color:var(--muted)}
+.theme-btn{margin-left:auto}
+
+/* HERO */
+.hero{padding:48px 32px 28px;max-width:1300px;margin:0 auto}
+.hero h1{font-size:clamp(24px,4vw,44px);font-weight:800;line-height:1.1}
+.hero h1 .v17c{color:var(--v17)}
+.hero h1 .v19c{color:var(--v19)}
+.hero p{color:var(--muted);margin-top:10px;font-size:15px;max-width:700px}
+
+/* SECTION */
+.section{max-width:1300px;margin:0 auto 60px;padding:0 28px;display:none}
+.section.active{display:block}
+.section-title{font-size:11px;font-family:'Fira Code',monospace;color:var(--muted);letter-spacing:3px;text-transform:uppercase;margin-bottom:24px;padding-bottom:10px;border-bottom:1px solid var(--border)}
+
+/* COLUMN HEADERS */
+.col-headers{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:0}
+.col-hdr{padding:14px 18px;border-radius:10px 10px 0 0;font-weight:800;font-size:13px;letter-spacing:2px;text-transform:uppercase;display:flex;align-items:center;gap:10px}
+.v17-hdr{background:var(--v17dim);color:var(--v17);border:1px solid var(--v17border);border-bottom:none}
+.v19-hdr{background:var(--v19dim);color:var(--v19);border:1px solid var(--v19border);border-bottom:none}
+.ver-pill{font-size:9px;background:rgba(255,255,255,0.1);padding:2px 7px;border-radius:4px;font-weight:600;letter-spacing:1px}
+
+/* SIDE-BY-SIDE GRID */
+.side-grid{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--border);border-radius:0 0 10px 10px;overflow:hidden}
+.side-col{border-right:1px solid var(--border)}
+.side-col:last-child{border-right:none}
+.side-step{padding:18px;border-bottom:1px solid var(--border);position:relative}
+.side-step:last-child{border-bottom:none}
+.v17-step{background:var(--surface);border-left:3px solid var(--v17)}
+.v19-step{background:var(--surface);border-left:3px solid var(--v19)}
+.same-step{background:var(--samedim);border-left:3px solid var(--same)}
+.step-lbl{font-family:'Fira Code',monospace;font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.step-name{font-weight:700;font-size:12px;margin-bottom:10px;text-transform:uppercase;letter-spacing:0.5px}
+.v17-step .step-name{color:var(--v17)}
+.v19-step .step-name{color:var(--v19)}
+.same-step .step-name{color:var(--same)}
+
+/* MINI JE TABLE */
+.mini-je{width:100%;border-collapse:collapse;font-family:'Fira Code',monospace;font-size:11.5px}
+.mini-je td{padding:3px 5px;vertical-align:top}
+.mini-je .acct{color:var(--text)}
+.mini-je .amt{text-align:right;width:34px;font-weight:600}
+.mini-je .dr{color:var(--dr)}
+.mini-je .cr{color:var(--cr)}
+.mini-je .lbl{font-size:8.5px;font-weight:700;margin-right:3px}
+.mini-je .lbl-dr{color:var(--dr)}
+.mini-je .lbl-cr{color:var(--cr)}
+.mini-je tr.highlight td{background:rgba(0,212,170,0.08);border-left:2px solid var(--v19)}
+.mini-je tr.removed td{background:rgba(247,110,110,0.08);border-left:2px solid var(--red);text-decoration:line-through;opacity:0.65}
+.step-note{font-family:'Fira Code',monospace;font-size:10px;color:var(--muted);margin-top:6px;padding-top:6px;border-top:1px dashed var(--border);line-height:1.6;font-style:italic}
+.step-note.changed{color:var(--v19);font-style:normal;border-top-color:var(--v19border)}
+.no-entry{background:var(--v19dim);border:1px solid var(--v19border);border-radius:6px;padding:8px 12px;font-family:'Fira Code',monospace;font-size:11px;color:var(--v19);margin-top:4px}
+
+/* DIFF TAG */
+.diff-tag{display:inline-flex;align-items:center;font-size:8.5px;font-family:'Fira Code',monospace;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:2px 6px;border-radius:3px}
+.tag-new{background:rgba(0,212,170,0.2);color:var(--v19);border:1px solid var(--v19border)}
+.tag-removed{background:rgba(247,110,110,0.15);color:var(--red);border:1px solid rgba(247,110,110,0.4)}
+.tag-same{background:rgba(148,163,184,0.15);color:var(--same);border:1px solid rgba(148,163,184,0.3)}
+.tag-changed{background:rgba(247,201,72,0.15);color:var(--yellow);border:1px solid rgba(247,201,72,0.3)}
+
+
+
+/* SUMMARY TABLE */
+.summary-table{width:100%;border-collapse:collapse;margin-top:20px}
+.summary-table th{font-family:'Fira Code',monospace;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);padding:10px 14px;text-align:left;border-bottom:2px solid var(--border)}
+.summary-table td{font-family:'Fira Code',monospace;font-size:12.5px;padding:12px 14px;border-bottom:1px solid var(--border);vertical-align:top}
+.summary-table tr:last-child td{border-bottom:none}
+.summary-table td:first-child{color:var(--muted);font-weight:600}
+.summary-table td:nth-child(2){color:var(--v17)}
+.summary-table td:nth-child(3){color:var(--v19)}
+.summary-table td:nth-child(4){color:var(--text)}
+.summary-table tr:hover td{background:var(--surface2)}
+
+/* LEGEND */
+.legend-row{display:flex;gap:20px;flex-wrap:wrap;margin-bottom:24px;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:14px 18px}
+.leg{display:flex;align-items:center;gap:7px;font-family:'Fira Code',monospace;font-size:12px;color:var(--muted)}
+.dot{width:10px;height:10px;border-radius:2px}
+
+/* AVANTE NOTE */
+.avante-note{background:var(--surface2);border:1px solid var(--border);border-left:3px solid var(--yellow);border-radius:8px;padding:16px 20px;margin-top:20px;font-size:13px;line-height:1.8;color:var(--text)}
+.avante-note strong{color:var(--yellow)}
+
+/* STEP ROW CONNECTOR - visual divider between step pairs */
+.row-label{background:var(--surface2);border-bottom:1px solid var(--border);padding:8px 18px;display:grid;grid-template-columns:1fr 1fr;gap:0;font-family:'Fira Code',monospace;font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--muted)}
+
+@media(max-width:900px){.side-grid,.col-headers{grid-template-columns:1fr}.side-col:first-child{border-right:none;border-bottom:2px solid var(--border)}}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">ODOO</div>
+  <span class="vs-badge">v17 ↔ v19 COMPARISON</span>
+  <button onclick="show('summary')" id="btn-summary" class="active">// Summary</button>
+  <button onclick="show('sales')" id="btn-sales">01 · Sales Flow</button>
+  <button onclick="show('purchase')" id="btn-purchase">02 · Purchase Flow</button>
+  <button onclick="show('bank')" id="btn-bank">03 · Bank Transfer</button>
+
+  <button class="theme-btn" onclick="toggleTheme()">☀/🌙</button>
+</nav>
+
+<div class="hero">
+  <h1><span class="v17c">Odoo 17</span> vs <span class="v19c">Odoo 19</span><br>Journal Entries Comparison</h1>
+  <p>// Side-by-side accounting flow analysis · Perpetual (Anglo-Saxon) model</p>
+</div>
+
+<!-- ======= SUMMARY ======= -->
+<div class="section active" id="summary">
+  <div class="section-title">// 00 · Key Differences at a Glance</div>
+
+  <div class="legend-row">
+    <div class="leg"><div class="dot" style="background:var(--v17)"></div> Odoo 17 behaviour</div>
+    <div class="leg"><div class="dot" style="background:var(--v19)"></div> Odoo 19 behaviour</div>
+    <div class="leg"><div class="dot" style="background:var(--green)"></div> Both versions same</div>
+    <div class="leg"><div class="dot" style="background:var(--red)"></div> Removed in v19</div>
+    <div class="leg"><div class="dot" style="background:var(--yellow)"></div> Changed / watch carefully</div>
+  </div>
+
+  <table class="summary-table">
+    <tr>
+      <th>Feature / Behaviour</th>
+      <th>Odoo 17</th>
+      <th>Odoo 19</th>
+      <th>Impact</th>
+    </tr>
+    <tr>
+      <td>Inventory valuation GL trigger</td>
+      <td>Physical movement (delivery/receipt)</td>
+      <td>Invoice/bill posting (Perpetual at Invoicing)</td>
+      <td>Fewer mid-period JEs. GL only updates when money changes hands.</td>
+    </tr>
+    <tr>
+      <td>"Stock Delivered Not Billed" account</td>
+      <td>Created at every delivery</td>
+      <td>Eliminated — no entry at delivery</td>
+      <td>Cleans up interim accounts from the balance sheet.</td>
+    </tr>
+    <tr>
+      <td>"Stock Received Not Billed" account</td>
+      <td>Created at every goods receipt</td>
+      <td>Eliminated — no entry at receipt</td>
+      <td>Same as above. AP setup simplified.</td>
+    </tr>
+    <tr>
+      <td>COGS recognition</td>
+      <td>At invoice (2B entry, auto)</td>
+      <td>At invoice (combined with revenue entry)</td>
+      <td>Same net result, fewer JE lines.</td>
+    </tr>
+    <tr>
+      <td>Valuation data storage</td>
+      <td>Separate valuation layers (duplicate data)</td>
+      <td>Directly on stock moves (no duplication)</td>
+      <td>Faster queries, less database bloat, back-dating now possible.</td>
+    </tr>
+    <tr>
+      <td>Period-end inventory reconciliation</td>
+      <td>Manual / complex interim account cleanup</td>
+      <td>Guided Closing Interface generates one comprehensive entry</td>
+      <td>Month-end close is simpler and less error-prone.</td>
+    </tr>
+    <tr>
+      <td>Back-dating inventory transfers</td>
+      <td>Not supported</td>
+      <td>Fully supported</td>
+      <td>Enables period corrections without workarounds.</td>
+    </tr>
+    <tr>
+      <td>Terminology</td>
+      <td>Anglo-Saxon / Continental</td>
+      <td>Perpetual / Periodic</td>
+      <td>Clearer language in Odoo UI and documentation.</td>
+    </tr>
+    <tr>
+      <td>Payments → Journal Entries</td>
+      <td>Optional via outstanding accounts</td>
+      <td>Optional via outstanding accounts (same config)</td>
+      <td>No change. The 3-step flow continues unchanged.</td>
+    </tr>
+    <tr>
+      <td>Bank reconciliation UI</td>
+      <td>Manual matching, 3-type reconciliation models</td>
+      <td>AI-assisted matching, keyboard shortcuts, draft reconciliation</td>
+      <td>Faster reconciliation for bank team. Model types simplified.</td>
+    </tr>
+    <tr>
+      <td>Draft entry reconciliation</td>
+      <td>Not supported</td>
+      <td>Supported — auto-confirmed when original posted</td>
+      <td>Enables earlier reconciliation in close cycle.</td>
+    </tr>
+    <tr>
+      <td>Year-end reports</td>
+      <td>Separate balance sheet, P&amp;L, trial balance</td>
+      <td>Combined comprehensive year-end report</td>
+      <td>Year-end audit prep is simplified with combined report.</td>
+    </tr>
+    <tr>
+      <td>Manual stock adjustment JEs</td>
+      <td>Auto-posted in perpetual automated</td>
+      <td>Must be triggered via Inventory Valuation Review</td>
+      <td>Accountants need to know to run the generate-entry step.</td>
+    </tr>
+    <tr>
+      <td>Bank transfer (internal)</td>
+      <td>3-step manual process</td>
+      <td>"Internal Transfers" button — fewer steps</td>
+      <td>Internal bank transfers are slightly faster.</td>
+    </tr>
+    <tr>
+      <td>Reconciliation model types</td>
+      <td>3 types: writeoff, button, invoice matching</td>
+      <td>Simplified — invoice/bill matching is built-in, models for counterparts only</td>
+      <td>Existing reconciliation models may need review on upgrade.</td>
+    </tr>
+  </table>
+</div>
+
+<!-- ======= SALES SIDE BY SIDE ======= -->
+<div class="section" id="sales">
+  <div class="section-title">// 01 · Sales Flow — Side by Side</div>
+
+  <div class="col-headers">
+    <div class="col-hdr v17-hdr">
+      <span>Odoo 17</span>
+      <span class="ver-pill">Anglo-Saxon Perpetual</span>
+      <span class="diff-tag tag-same" style="margin-left:auto">6 GL entries</span>
+    </div>
+    <div class="col-hdr v19-hdr">
+      <span>Odoo 19</span>
+      <span class="ver-pill">Perpetual at Invoicing</span>
+      <span class="diff-tag tag-new" style="margin-left:auto">4 GL entries</span>
+    </div>
+  </div>
+
+  <div class="side-grid">
+    <!-- STEP 1 -->
+    <div class="side-col">
+      <div class="side-step v17-step">
+        <div class="step-lbl">Step 1 · Delivery</div>
+        <div class="step-name">Delivery → Creates JE <span class="diff-tag tag-removed" style="margin-left:4px">removed v19</span></div>
+        <table class="mini-je">
+          <tr><td class="acct"><span class="lbl lbl-dr">DR</span> Stock Delivered Not Billed</td><td class="amt dr">50</td></tr>
+          <tr><td class="acct" style="padding-left:16px"><span class="lbl lbl-cr">CR</span> Inventory</td><td class="amt cr">50</td></tr>
+        </table>
+        <div class="step-note">Goods leave warehouse. Interim account captures cost in transit. GL is updated in real-time.</div>
+      </div>
+    </div>
+    <div class="side-col">
+      <div class="side-step v19-step">
+        <div class="step-lbl">Step 1 · Delivery</div>
+        <div class="step-name">Delivery → NO Journal Entry <span class="diff-tag tag-new" style="margin-left:4px">v19</span></div>
+        <div class="no-entry">🚫 No GL entry at delivery.<br><span style="color:var(--muted);font-size:10px">$50 valuation stored on stock move only. GL unaffected until invoice.</span></div>
+        <div class="step-note changed">Eliminates "Stock Delivered Not Billed" from the balance sheet entirely. Inventory valuation menu shows gap between Stock ($50) and Accounting ($0) until invoice posts.</div>
+      </div>
+    </div>
+
+    <!-- STEP 2A/2B header -->
+    <div class="row-label">
+      <span>Step 2A + 2B · Invoice Posted (v17 = 2 separate entries)</span>
+      <span>Step 2 · Invoice Posted (v19 = 1 combined event)</span>
+    </div>
+
+    <!-- STEP 2A v17 -->
+    <div class="side-col">
+      <div class="side-step v17-step">
+        <div class="step-lbl">Step 2A · Revenue</div>
+        <div class="step-name">Sales Invoice — Revenue Side</div>
+        <table class="mini-je">
+          <tr><td class="acct"><span class="lbl lbl-dr">DR</span> Accounts Receivable</td><td class="amt dr">75</td></tr>
+          <tr><td class="acct" style="padding-left:16px"><span class="lbl lbl-cr">CR</span> Sales Revenue</td><td class="amt cr">75</td></tr>
+        </table>
+      </div>
+    </div>
+    <!-- STEP 2 v19 (spans both) -->
+    <div class="side-col">
+      <div class="side-step v19-step" style="height:100%">
+        <div class="step-lbl">Step 2 · Invoice GL Trigger</div>
+        <div class="step-name">Sales Invoice — Revenue + COGS combined</div>
+        <p style="font-size:10px;color:var(--muted);font-family:'Fira Code',monospace;margin-bottom:6px">Entry ① Revenue</p>
+        <table class="mini-je">
+          <tr><td class="acct"><span class="lbl lbl-dr">DR</span> Accounts Receivable</td><td class="amt dr">75</td></tr>
+          <tr><td class="acct" style="padding-left:16px"><span class="lbl lbl-cr">CR</span> Sales Revenue</td><td class="amt cr">75</td></tr>
+        </table>
+        <p style="font-size:10px;color:var(--muted);font-family:'Fira Code',monospace;margin:8px 0 6px">Entry ② COGS (auto-generated)</p>
+        <table class="mini-je">
+          <tr><td class="acct"><span class="lbl lbl-dr">DR</span> COGS</td><td class="amt dr">50</td></tr>
+          <tr class="highlight"><td class="acct" style="padding-left:16px"><span class="lbl lbl-cr">CR</span> Inventory/Valuation Acct</td><td class="amt cr">50</td></tr>
+        </table>
+        <div class="step-note changed">Both revenue and COGS fire at once on invoice post. No interim account. Cleaner GL.</div>
+      </div>
+    </div>
+
+    <!-- STEP 2B v17 -->
+    <div class="side-col">
+      <div class="side-step v17-step">
+        <div class="step-lbl">Step 2B · COGS</div>
+        <div class="step-name">COGS Auto-Entry — clears interim</div>
+        <table class="mini-je">
+          <tr><td class="acct"><span class="lbl lbl-dr">DR</span> COGS</td><td class="amt dr">50</td></tr>
+          <tr><td class="acct" style="padding-left:16px"><span class="lbl lbl-cr">CR</span> Stock Delivered Not Billed</td><td class="amt cr">50</td></tr>
+        </table>
+        <div class="step-note">Clears the interim account from Step 1. Now nets to zero.</div>
+      </div>
+    </div>
+    <div class="side-col" style="background:var(--samedim)">
+      <div class="side-step same-step" style="display:flex;align-items:center;justify-content:center;min-height:90px">
+        <span style="font-family:'Fira Code',monospace;font-size:11px;color:var(--muted);text-align:center">↑ Already included<br>in Step 2 above</span>
+      </div>
+    </div>
+
+    <!-- STEPS 3-5 SAME -->
+    <div class="side-col">
+      <div class="side-step same-step">
+        <div class="step-lbl">Step 3 · Payment</div>
+        <div class="step-name">Customer Payment Registered <span class="diff-tag tag-same" style="margin-left:4px">same</span></div>
+        <table class="mini-je">
+          <tr><td class="acct"><span class="lbl lbl-dr">DR</span> Receipts in Transit</td><td class="amt dr">75</td></tr>
+          <tr><td class="acct" style="padding-left:16px"><span class="lbl lbl-cr">CR</span> Accounts Receivable</td><td class="amt cr">75</td></tr>
+        </table>
+        <div class="step-note">AR cleared. Receipts in Transit created. IN PAYMENT.</div>
+      </div>
+    </div>
+    <div class="side-col">
+      <div class="side-step same-step">
+        <div class="step-lbl">Step 3 · Payment</div>
+        <div class="step-name">Customer Payment Registered <span class="diff-tag tag-same" style="margin-left:4px">same</span></div>
+        <table class="mini-je">
+          <tr><td class="acct"><span class="lbl lbl-dr">DR</span> Receipts in Transit</td><td class="amt dr">75</td></tr>
+          <tr><td class="acct" style="padding-left:16px"><span class="lbl lbl-cr">CR</span> Accounts Receivable</td><td class="amt cr">75</td></tr>
+        </table>
+        <div class="step-note changed">Unchanged. Odoo 19 adds draft reconciliation capability.</div>
+      </div>
+    </div>
+
+    <div class="side-col">
+      <div class="side-step same-step">
+        <div class="step-lbl">Step 4 · Bank</div>
+        <div class="step-name">Bank Statement Imported <span class="diff-tag tag-same" style="margin-left:4px">same</span></div>
+        <table class="mini-je">
+          <tr><td class="acct"><span class="lbl lbl-dr">DR</span> Bank Account (Source)</td><td class="amt dr">75</td></tr>
+          <tr><td class="acct" style="padding-left:16px"><span class="lbl lbl-cr">CR</span> Bank Suspense Account</td><td class="amt cr">75</td></tr>
+        </table>
+      </div>
+    </div>
+    <div class="side-col">
+      <div class="side-step same-step">
+        <div class="step-lbl">Step 4 · Bank</div>
+        <div class="step-name">Bank Statement Imported <span class="diff-tag tag-same" style="margin-left:4px">same</span></div>
+        <table class="mini-je">
+          <tr><td class="acct"><span class="lbl lbl-dr">DR</span> Bank Account (Source)</td><td class="amt dr">75</td></tr>
+          <tr><td class="acct" style="padding-left:16px"><span class="lbl lbl-cr">CR</span> Bank Suspense Account</td><td class="amt cr">75</td></tr>
+        </table>
+        <div class="step-note changed">AI-assisted matching + keyboard shortcuts. Faster reconciliation.</div>
+      </div>
+    </div>
+
+    <div class="side-col">
+      <div class="side-step same-step">
+        <div class="step-lbl">Step 5 · Reconciliation</div>
+        <div class="step-name">Reconcile — Accounts Zero Out</div>
+        <table class="mini-je">
+          <tr><td class="acct"><span class="lbl lbl-dr">DR</span> Bank Suspense Account</td><td class="amt dr">75</td></tr>
+          <tr><td class="acct" style="padding-left:16px"><span class="lbl lbl-cr">CR</span> Receipts in Transit</td><td class="amt cr">75</td></tr>
+        </table>
+        <div class="step-note">Both transit accounts → $0. Status: PAID.</div>
+      </div>
+    </div>
+    <div class="side-col">
+      <div class="side-step same-step">
+        <div class="step-lbl">Step 5 · Reconciliation</div>
+        <div class="step-name">Reconcile — Accounts Zero Out <span class="diff-tag tag-changed" style="margin-left:4px">enhanced</span></div>
+        <table class="mini-je">
+          <tr><td class="acct"><span class="lbl lbl-dr">DR</span> Bank Suspense Account</td><td class="amt dr">75</td></tr>
+          <tr><td class="acct" style="padding-left:16px"><span class="lbl lbl-cr">CR</span> Receipts in Transit</td><td class="amt cr">75</td></tr>
+        </table>
+        <div class="step-note changed">Same JE. New: draft entries reconcilable. Auto-confirms on posting.</div>
+      </div>
+    </div>
+
+    <!-- Month-end — NEW v19 only -->
+    <div class="side-col" style="background:var(--samedim)">
+      <div class="side-step same-step" style="display:flex;align-items:center;justify-content:center;min-height:100px">
+        <span style="font-family:'Fira Code',monospace;font-size:11px;color:var(--muted);text-align:center">No month-end<br>closing entry needed<br>for this flow in v17</span>
+      </div>
+    </div>
+    <div class="side-col">
+      <div class="side-step v19-step">
+        <div class="step-lbl">Month-End · NEW in v19</div>
+        <div class="step-name">Guided Closing — Accrual for Uninvoiced Deliveries <span class="diff-tag tag-new" style="margin-left:4px">v19</span></div>
+        <table class="mini-je">
+          <tr class="highlight"><td class="acct"><span class="lbl lbl-dr">DR</span> Goods Delivered Not Invoiced</td><td class="amt dr">50</td></tr>
+          <tr class="highlight"><td class="acct" style="padding-left:16px"><span class="lbl lbl-cr">CR</span> Inventory / Valuation Acct</td><td class="amt cr">50</td></tr>
+        </table>
+        <div class="step-note changed">Only if goods delivered but not yet invoiced at period end. Reversed next period on invoice posting.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ======= PURCHASE SIDE BY SIDE ======= -->
+<div class="section" id="purchase">
+  <div class="section-title">// 02 · Purchase Flow — Side by Side</div>
+
+  <div class="col-headers">
+    <div class="col-hdr v17-hdr"><span>Odoo 17</span><span class="ver-pill">Anglo-Saxon Perpetual</span><span class="diff-tag tag-same" style="margin-left:auto">5 GL entries</span></div>
+    <div class="col-hdr v19-hdr"><span>Odoo 19</span><span class="ver-pill">Perpetual at Invoicing</span><span class="diff-tag tag-new" style="margin-left:auto">4 GL entries</span></div>
+  </div>
+
+  <div class="side-grid">
+    <!-- Step 1 -->
+    <div class="side-col">
+      <div class="side-step v17-step">
+        <div class="step-lbl">Step 1 · Goods Receipt</div>
+        <div class="step-name">Receipt → Creates JE <span class="diff-tag tag-removed" style="margin-left:4px">removed v19</span></div>
+        <table class="mini-je">
+          <tr><td class="acct"><span class="lbl lbl-dr">DR</span> Inventory</td><td class="amt dr">50</td></tr>
+          <tr><td class="acct" style="padding-left:16px"><span class="lbl lbl-cr">CR</span> Stock Received Not Billed</td><td class="amt cr">50</td></tr>
+        </table>
+        <div class="step-note">Goods arrive. Inventory increases. Interim liability created until bill arrives.</div>
+      </div>
+    </div>
+    <div class="side-col">
+      <div class="side-step v19-step">
+        <div class="step-lbl">Step 1 · Goods Receipt</div>
+        <div class="step-name">Receipt → NO Journal Entry <span class="diff-tag tag-new" style="margin-left:4px">v19</span></div>
+        <div class="no-entry">🚫 No GL entry at goods receipt.<br><span style="color:var(--muted);font-size:10px">$50 valuation stored on stock move. Inventory Valuation Review shows gap until bill is posted.</span></div>
+        <div class="step-note changed">Eliminates "Stock Received Not Billed" interim liability from the balance sheet.</div>
+      </div>
+    </div>
+
+    <!-- Step 2 v17 — clears interim -->
+    <div class="side-col">
+      <div class="side-step v17-step">
+        <div class="step-lbl">Step 2 · Vendor Bill</div>
+        <div class="step-name">Vendor Bill — Clears Interim</div>
+        <table class="mini-je">
+          <tr><td class="acct"><span class="lbl lbl-dr">DR</span> Stock Received Not Billed</td><td class="amt dr">50</td></tr>
+          <tr><td class="acct" style="padding-left:16px"><span class="lbl lbl-cr">CR</span> Accounts Payable</td><td class="amt cr">50</td></tr>
+        </table>
+        <div class="step-note">Interim account zeroed out. Real AP liability is now on the books.</div>
+      </div>
+    </div>
+    <!-- Step 2 v19 — direct to inventory -->
+    <div class="side-col">
+      <div class="side-step v19-step">
+        <div class="step-lbl">Step 2 · Vendor Bill</div>
+        <div class="step-name">Vendor Bill → GL Trigger <span class="diff-tag tag-new" style="margin-left:4px">v19</span></div>
+        <table class="mini-je">
+          <tr class="highlight"><td class="acct"><span class="lbl lbl-dr">DR</span> Inventory / Valuation Acct</td><td class="amt dr">50</td></tr>
+          <tr><td class="acct" style="padding-left:16px"><span class="lbl lbl-cr">CR</span> Accounts Payable</td><td class="amt cr">50</td></tr>
+        </table>
+        <div class="step-note changed">One clean entry. Inventory DR and AP CR happen simultaneously. No interim account needed.</div>
+      </div>
+    </div>
+
+    <!-- Steps 3-5 same -->
+    <div class="side-col">
+      <div class="side-step same-step">
+        <div class="step-lbl">Step 3 · Payment</div>
+        <div class="step-name">Vendor Payment Registered <span class="diff-tag tag-same" style="margin-left:4px">same</span></div>
+        <table class="mini-je">
+          <tr><td class="acct"><span class="lbl lbl-dr">DR</span> Accounts Payable</td><td class="amt dr">50</td></tr>
+          <tr><td class="acct" style="padding-left:16px"><span class="lbl lbl-cr">CR</span> Outstanding Payments</td><td class="amt cr">50</td></tr>
+        </table>
+        <div class="step-note">AP cleared. Outstanding Payments suspense created. IN PAYMENT.</div>
+      </div>
+    </div>
+    <div class="side-col">
+      <div class="side-step same-step">
+        <div class="step-lbl">Step 3 · Payment</div>
+        <div class="step-name">Vendor Payment Registered <span class="diff-tag tag-same" style="margin-left:4px">same</span></div>
+        <table class="mini-je">
+          <tr><td class="acct"><span class="lbl lbl-dr">DR</span> Accounts Payable</td><td class="amt dr">50</td></tr>
+          <tr><td class="acct" style="padding-left:16px"><span class="lbl lbl-cr">CR</span> Outstanding Payments</td><td class="amt cr">50</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="side-col">
+      <div class="side-step same-step">
+        <div class="step-lbl">Step 4 · Bank</div>
+        <div class="step-name">Bank Statement Imported <span class="diff-tag tag-same" style="margin-left:4px">same</span></div>
+        <table class="mini-je">
+          <tr><td class="acct"><span class="lbl lbl-dr">DR</span> Suspense Account</td><td class="amt dr">50</td></tr>
+          <tr><td class="acct" style="padding-left:16px"><span class="lbl lbl-cr">CR</span> Cash in Bank</td><td class="amt cr">50</td></tr>
+        </table>
+      </div>
+    </div>
+    <div class="side-col">
+      <div class="side-step same-step">
+        <div class="step-lbl">Step 4 · Bank</div>
+        <div class="step-name">Bank Statement Imported <span class="diff-tag tag-same" style="margin-left:4px">same</span></div>
+        <table class="mini-je">
+          <tr><td class="acct"><span class="lbl lbl-dr">DR</span> Suspense Account</td><td class="amt dr">50</td></tr>
+          <tr><td class="acct" style="padding-left:16px"><span class="lbl lbl-cr">CR</span> Cash in Bank</td><td class="amt cr">50</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="side-col">
+      <div class="side-step same-step">
+        <div class="step-lbl">Step 5 · Reconciliation</div>
+        <div class="step-name">Reconcile — Accounts Zero Out</div>
+        <table class="mini-je">
+          <tr><td class="acct"><span class="lbl lbl-dr">DR</span> Outstanding Payments</td><td class="amt dr">50</td></tr>
+          <tr><td class="acct" style="padding-left:16px"><span class="lbl lbl-cr">CR</span> Suspense Account</td><td class="amt cr">50</td></tr>
+        </table>
+        <div class="step-note">Both → $0. PAID.</div>
+      </div>
+    </div>
+    <div class="side-col">
+      <div class="side-step same-step">
+        <div class="step-lbl">Step 5 · Reconciliation</div>
+        <div class="step-name">Reconcile — Accounts Zero Out <span class="diff-tag tag-changed" style="margin-left:4px">enhanced</span></div>
+        <table class="mini-je">
+          <tr><td class="acct"><span class="lbl lbl-dr">DR</span> Outstanding Payments</td><td class="amt dr">50</td></tr>
+          <tr><td class="acct" style="padding-left:16px"><span class="lbl lbl-cr">CR</span> Suspense Account</td><td class="amt cr">50</td></tr>
+        </table>
+        <div class="step-note changed">Same JE. Draft reconciliation now possible.</div>
+      </div>
+    </div>
+
+    <!-- Month-end -->
+    <div class="side-col" style="background:var(--samedim)">
+      <div class="side-step same-step" style="display:flex;align-items:center;justify-content:center;min-height:100px">
+        <span style="font-family:'Fira Code',monospace;font-size:11px;color:var(--muted);text-align:center">No guided closing<br>in v17 for this flow</span>
+      </div>
+    </div>
+    <div class="side-col">
+      <div class="side-step v19-step">
+        <div class="step-lbl">Month-End · NEW in v19</div>
+        <div class="step-name">Closing — Accrual for Unbilled Receipts <span class="diff-tag tag-new" style="margin-left:4px">v19</span></div>
+        <table class="mini-je">
+          <tr class="highlight"><td class="acct"><span class="lbl lbl-dr">DR</span> Inventory / Valuation Acct</td><td class="amt dr">50</td></tr>
+          <tr class="highlight"><td class="acct" style="padding-left:16px"><span class="lbl lbl-cr">CR</span> Goods Received Not Invoiced</td><td class="amt cr">50</td></tr>
+        </table>
+        <div class="step-note changed">Only if goods received but vendor bill not yet arrived at period end. Reversed on bill posting.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ======= BANK TRANSFER ======= -->
+<div class="section" id="bank">
+  <div class="section-title">// 03 · Bank Internal Transfer — Side by Side</div>
+
+  <div class="col-headers">
+    <div class="col-hdr v17-hdr"><span>Odoo 17</span><span class="ver-pill">3-step manual</span></div>
+    <div class="col-hdr v19-hdr"><span>Odoo 19</span><span class="ver-pill">Internal Transfers button</span></div>
+  </div>
+
+  <div class="side-grid">
+    <div class="side-col">
+      <div class="side-step v17-step">
+        <div class="step-lbl">Step 1 — Bank 1 Outbound JE</div>
+        <div class="step-name">JE 1 · Bank 1 → Liquidity Transfer</div>
+        <table class="mini-je">
+          <tr><td class="acct"><span class="lbl lbl-dr">DR</span> Liquidity Transfer Account</td><td class="amt dr">10K</td></tr>
+          <tr><td class="acct" style="padding-left:16px"><span class="lbl lbl-cr">CR</span> Bank Account (Source)</td><td class="amt cr">10K</td></tr>
+        </table>
+      </div>
+    </div>
+    <div class="side-col">
+      <div class="side-step v19-step">
+        <div class="step-lbl">Step 1 — Bank 1 Statement</div>
+        <div class="step-name">Import Bank 1 statement → Use "Internal Transfers" button <span class="diff-tag tag-new" style="margin-left:4px">streamlined</span></div>
+        <table class="mini-je">
+          <tr><td class="acct"><span class="lbl lbl-dr">DR</span> Liquidity Transfer Account</td><td class="amt dr">10K</td></tr>
+          <tr><td class="acct" style="padding-left:16px"><span class="lbl lbl-cr">CR</span> Bank Account (Source)</td><td class="amt cr">10K</td></tr>
+        </table>
+        <div class="step-note changed">Same JE but triggered via the new "Internal Transfers" button in the bank matching view — fewer manual steps.</div>
+      </div>
+    </div>
+
+    <div class="side-col">
+      <div class="side-step v17-step">
+        <div class="step-lbl">Step 2 — Bank 2 Inbound JE</div>
+        <div class="step-name">JE 2 · Liquidity Transfer → Bank 2</div>
+        <table class="mini-je">
+          <tr><td class="acct"><span class="lbl lbl-dr">DR</span> Bank Account (Destination)</td><td class="amt dr">10K</td></tr>
+          <tr><td class="acct" style="padding-left:16px"><span class="lbl lbl-cr">CR</span> Liquidity Transfer Account</td><td class="amt cr">10K</td></tr>
+        </table>
+        <div class="step-note">Liquidity Transfer → $0. Transfer complete.</div>
+      </div>
+    </div>
+    <div class="side-col">
+      <div class="side-step v19-step">
+        <div class="step-lbl">Step 2 — Bank 2 Statement</div>
+        <div class="step-name">Import Bank 2 statement → Reconcile to Liquidity Transfer</div>
+        <table class="mini-je">
+          <tr><td class="acct"><span class="lbl lbl-dr">DR</span> Bank Account (Destination)</td><td class="amt dr">10K</td></tr>
+          <tr><td class="acct" style="padding-left:16px"><span class="lbl lbl-cr">CR</span> Liquidity Transfer Account</td><td class="amt cr">10K</td></tr>
+        </table>
+        <div class="step-note changed">Same JE. Bank 2 may require manual import if automated sync is unavailable. Liquidity Transfer → $0.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="avante-note" style="margin-top:20px">
+    <strong>Note:</strong> If the bank does not allow automated sync, manual CSV/OFX import is required. The JEs for internal transfers are identical in v17 and v19 — the difference is primarily UX (fewer clicks) and the new "Internal Transfers" button in the reconciliation view.
+  </div>
+</div>
+
+
+
+<script>
+function show(id){
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('nav button:not(.theme-btn)').forEach(b=>b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.getElementById('btn-'+id).classList.add('active');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function toggleTheme(){
+  document.documentElement.classList.toggle('light');
+  localStorage.setItem('theme-comp',document.documentElement.classList.contains('light')?'light':'dark');
+}
+const saved=localStorage.getItem('theme-comp');
+if(saved==='light')document.documentElement.classList.add('light');
+</script>
+</body>
+</html>
